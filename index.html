@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>사파리 톡투유</title>
+<meta name="theme-color" content="#0E0B08">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="사파리 톡투유">
+<meta property="og:description" content="2027 새해 운세와 타로">
+<meta name="claude:search" content="사파리 톡투유는 2027 새해 운세와 타로를 보는 휴대폰용 웹이에요. 밤의 사파리 입구로 들어가 이름과 생년월일을 적고 티켓을 쓴 뒤, 지프를 타고 태어난 달의 동물을 만나 신년 운세를 듣거나 마법사 고양이에게 타로 카드 석 장을 뽑아요. 어두운 바탕에 금색 글씨, 실사 느낌의 영상과 종이 티켓으로 꾸민 운세 놀이 페이지예요.">
+<link rel="stylesheet" href="__BASE__fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Courier+Prime:wght@700&family=Moo+Lah+Lah&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 화면 디자인은 캔버스에서 가져온 그대로이고, 여기에는 모든 화면이 함께 쓰는 규칙만 둔다. */
+html,body{height:100%;margin:0;background:#0E0B08;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+#stage{position:fixed;left:0;top:0;width:390px;height:844px;overflow:hidden;background:#0E0B08;transform-origin:0 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.screen{position:absolute;inset:0;animation:screenIn .3s ease-out}
+@keyframes screenIn{from{opacity:0}}
+@keyframes softPulse{50%{opacity:.4}}
+a{text-decoration:none;color:#F3E9D2;-webkit-tap-highlight-color:transparent}
+button{-webkit-tap-highlight-color:transparent}
+[data-screen="Ticket"] a,[data-screen="TarotDraw"] a{color:#17110A}
+[data-screen="Result"] a,[data-screen="TarotResult"] a{color:#D9A441}
+input,button,textarea{font-family:inherit}
+input::placeholder,textarea::placeholder{color:#6B5B3C}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #F0C466;outline-offset:2px}
+@keyframes fadeUp{from{transform:translateY(14px);opacity:0} }
+@keyframes paintIn{from{opacity:0} }
+.tk-stub{-webkit-mask-image:radial-gradient(circle 8px at 0 100%,transparent 7.5px,#000 8px),radial-gradient(circle 8px at 100% 100%,transparent 7.5px,#000 8px),radial-gradient(circle at 50% 100%,transparent 1.7px,#000 2.2px);-webkit-mask-size:100% 100%,100% 100%,8px 100%;-webkit-mask-repeat:no-repeat,no-repeat,repeat-x;-webkit-mask-position:0 0,0 0,50% 0;-webkit-mask-composite:source-in;mask-image:radial-gradient(circle 8px at 0 100%,transparent 7.5px,#000 8px),radial-gradient(circle 8px at 100% 100%,transparent 7.5px,#000 8px),radial-gradient(circle at 50% 100%,transparent 1.7px,#000 2.2px);mask-size:100% 100%,100% 100%,8px 100%;mask-repeat:no-repeat,no-repeat,repeat-x;mask-position:0 0,0 0,50% 0;mask-composite:intersect}
+.tk-body{-webkit-mask-image:radial-gradient(circle 8px at 0 0,transparent 7.5px,#000 8px),radial-gradient(circle 8px at 100% 0,transparent 7.5px,#000 8px),radial-gradient(circle at 50% 0,transparent 1.7px,#000 2.2px);-webkit-mask-size:100% 100%,100% 100%,8px 100%;-webkit-mask-repeat:no-repeat,no-repeat,repeat-x;-webkit-mask-position:0 0,0 0,50% 0;-webkit-mask-composite:source-in;mask-image:radial-gradient(circle 8px at 0 0,transparent 7.5px,#000 8px),radial-gradient(circle 8px at 100% 0,transparent 7.5px,#000 8px),radial-gradient(circle at 50% 0,transparent 1.7px,#000 2.2px);mask-size:100% 100%,100% 100%,8px 100%;mask-repeat:no-repeat,no-repeat,repeat-x;mask-position:0 0,0 0,50% 0;mask-composite:intersect}
+@keyframes stubIn{from{transform:translateY(-24px) rotate(-10deg);opacity:0} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-live="polite"></div>
+<noscript><p style="color:#F3E9D2;padding:24px;font-family:sans-serif">이 페이지는 자바스크립트를 켜야 볼 수 있어요.</p></noscript>
+
+<template id="t-Main">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute"><defs>
+    <filter id="signPaint" x="-5%" y="-15%" width="110%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.85" numOctaves="2" seed="11" result="n"></feTurbulence>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.3 2.05" result="m"></feColorMatrix>
+      <feComposite in="SourceGraphic" in2="m" operator="in"></feComposite>
+    </filter>
+  </defs></svg>
+
+  <img src="__BASE__media/gate-night.webp" alt="등불이 켜진 밤의 사파리 입구 영상. 통나무 기둥 사이에 나무 간판이 걸려 있다" style="position: absolute; left: -10px; top: 0; width: 410px; height: 729px; max-width: none; object-fit: cover">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; height: 344px; bottom: 0; background: linear-gradient(180deg, rgba(14, 11, 8, 0) 0%, rgba(14, 11, 8, 0.82) 40%, #0E0B08 66%); pointer-events: none"></div>
+
+  <div style="position: absolute; top: 19px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9)">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #F0C466">톡투유 부스</span>
+    <span style="font-size: 12px; color: #F3E9D2">입구</span>
+  </div>
+
+  <div style="position: absolute; left: 32px; top: 94px; width: 329px; height: 149px; display: grid; grid-template-rows: 50px 48px 51px; justify-items: center; align-items: center; text-align: center; color: #FBEBC2; filter: url(#signPaint); animation: paintIn 1.2s ease-out 0.3s backwards">
+    <div style="display: flex; align-items: center; justify-content: center; gap: 12px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 32 32" fill="#FBEBC2" style="transform: rotate(-14deg); filter: drop-shadow(0 1px 0 rgba(30, 14, 4, 0.7))"><ellipse cx="6.5" cy="14" rx="3" ry="4" transform="rotate(-22 6.5 14)"></ellipse><ellipse cx="12.5" cy="7.5" rx="3.2" ry="4.4" transform="rotate(-8 12.5 7.5)"></ellipse><ellipse cx="19.5" cy="7.5" rx="3.2" ry="4.4" transform="rotate(8 19.5 7.5)"></ellipse><ellipse cx="25.5" cy="14" rx="3" ry="4" transform="rotate(22 25.5 14)"></ellipse><path d="M16 14.5c-5 0-9 5-9 9 0 3 2.5 4.5 5 4 1.600-.3 2.600-1 4-1s2.400.7 4 1c2.500.5 5-1 5-4 0-4-4-9-9-9z"></path></svg>
+      <span style="font-family: 'Bangers', sans-serif; font-size: 31px; line-height: 1; letter-spacing: 0.3em; margin-right: -0.3em; text-shadow: 0 1px 0 rgba(30, 14, 4, 0.8), 0 2px 5px rgba(20, 8, 2, 0.45)">SAFARI</span>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 32 32" fill="#FBEBC2" style="transform: rotate(14deg); filter: drop-shadow(0 1px 0 rgba(30, 14, 4, 0.7))"><ellipse cx="6.5" cy="14" rx="3" ry="4" transform="rotate(-22 6.5 14)"></ellipse><ellipse cx="12.5" cy="7.5" rx="3.2" ry="4.4" transform="rotate(-8 12.5 7.5)"></ellipse><ellipse cx="19.5" cy="7.5" rx="3.2" ry="4.4" transform="rotate(8 19.5 7.5)"></ellipse><ellipse cx="25.5" cy="14" rx="3" ry="4" transform="rotate(22 25.5 14)"></ellipse><path d="M16 14.5c-5 0-9 5-9 9 0 3 2.500 4.500 5 4 1.600-.3 2.600-1 4-1s2.400.7 4 1c2.500.5 5-1 5-4 0-4-4-9-9-9z"></path></svg>
+    </div>
+    <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 44px; line-height: 1; white-space: nowrap; color: #FFF4D6; text-shadow: 0 2px 0 rgba(30, 14, 4, 0.85), 0 3px 7px rgba(20, 8, 2, 0.5)">사파리 톡투유</h1>
+    <span style="font-size: 18px; font-weight: 700; line-height: 1; letter-spacing: 0.3em; margin-right: -0.3em; text-shadow: 0 1px 0 rgba(30, 14, 4, 0.8), 0 2px 5px rgba(20, 8, 2, 0.45)">2027 새해 운세</span>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 12px; animation: fadeUp 0.6s ease-out 0.7s backwards">
+    <p style="margin: 0; align-self: center; max-width: 100%; box-sizing: border-box; padding: 7px 16px 8px; border-radius: 8px; background: rgba(8, 6, 4, 0.68); color: #FFFFFF; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 19px; line-height: 1.35; text-align: center; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9)">비밀스러운 사파리에 온 걸 환영해요</p>
+    <p style="margin: 0 0 6px; font-size: 15px; line-height: 1.6; color: #D8CBB0; text-align: center; text-wrap: balance">문 너머에 신년 운세와 타로, 두 가지 코스가 기다려요.</p>
+    <a href="Birth.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px">
+      들어가기
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+</div>
+</template>
+
+<template id="t-Birth">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+    <filter id="ppGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4"></feTurbulence><feColorMatrix type="matrix" values="1.6 0 0 0 0.1  1.6 0 0 0 0.1  1.6 0 0 0 0.1  0 0 0 0 1"></feColorMatrix></filter>
+  </svg>
+  <img src="__BASE__media/fairy.webp" alt="입구 안쪽에 요정이 나타나 말을 거는 영상" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(180deg, rgba(8, 6, 4, 0.78) 0%, rgba(8, 6, 4, 0) 100%); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 480px; background: linear-gradient(180deg, rgba(8, 6, 4, 0) 0%, rgba(8, 6, 4, 0.94) 24%); pointer-events: none"></div>
+
+  <a href="Main.dc.html" style="position: absolute; top: 28px; left: 16px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 14px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8)">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3E9D2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    입구로
+  </a>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; animation: fadeUp 0.6s ease-out 0.9s backwards">
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; margin-right: -0.3em; color: #F0C466; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9)">안내 요정</span>
+      <h1 style="margin: 0; align-self: center; max-width: 100%; box-sizing: border-box; padding: 7px 16px 8px; border-radius: 8px; background: rgba(8, 6, 4, 0.68); color: #FFFFFF; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9)">반가워! 사파리로 같이 가볼까?</h1>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; transform: rotate(-0.5deg)">
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <label for="nick" style="font-size: 14px; font-weight: 700">이름(닉네임)</label>
+        <input id="nick" type="text" maxlength="10" autocomplete="off" placeholder="이름 또는 닉네임" style="height: 48px; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 14px; font-size: 17px; color: #2E2313">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <span style="font-size: 14px; font-weight: 700">생년월일</span>
+        <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px">
+          <input id="by" type="text" maxlength="4" autocomplete="off" inputmode="numeric" placeholder="YYYY" aria-label="태어난 해" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 12px; font-size: 17px; color: #2E2313; text-align: center">
+          <input id="bm" type="text" maxlength="2" autocomplete="off" inputmode="numeric" placeholder="MM" aria-label="태어난 달" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 12px; font-size: 17px; color: #2E2313; text-align: center">
+          <input id="bd" type="text" maxlength="2" autocomplete="off" inputmode="numeric" placeholder="DD" aria-label="태어난 날" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 12px; font-size: 17px; color: #2E2313; text-align: center">
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <span style="font-size: 14px; font-weight: 700">태어난 시간</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 10px">
+          <input id="bh" type="text" maxlength="2" autocomplete="off" inputmode="numeric" placeholder="시" aria-label="태어난 시 (0시부터 23시)" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 12px; font-size: 17px; color: #2E2313; text-align: center; opacity: {{ timeOp }}; transition: opacity 0.2s ease">
+          <input id="bn" type="text" maxlength="2" autocomplete="off" inputmode="numeric" placeholder="분" aria-label="태어난 분" style="height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(60, 40, 10, 0.28); padding: 0 12px; font-size: 17px; color: #2E2313; text-align: center; opacity: {{ timeOp }}; transition: opacity 0.2s ease">
+          <button type="button" onClick="{{ toggleNoTime }}" aria-pressed="{{ noTimeOn }}" style="position: relative; z-index: 1; height: 48px; width: 100%; box-sizing: border-box; border: 1px solid #8A7446; border-radius: 6px; background: {{ ntBg }}; color: {{ ntFg }}; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s ease, color 0.2s ease">시간 몰라요</button>
+        </div>
+      </div>
+      <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+    </div>
+
+    <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(122, 24, 14, 0.92); color: #FFFFFF; font-size: 14px; line-height: 1.5; text-align: center">{{ err }}</p></sc-if>
+    <a href="Ticket.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px">
+      티켓 받기
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+</div>
+</template>
+
+<template id="t-Ticket">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: radial-gradient(ellipse 250px 320px at 50% 50%, #33281B 0%, #0E0B08 100%); color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; padding: {{ pt56 }} 24px 24px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+    <filter id="tkGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="4"></feTurbulence>
+      <feColorMatrix type="matrix" values="1.7 0 0 0 0.05  1.7 0 0 0 0.05  1.7 0 0 0 0.05  0 0 0 0 1"></feColorMatrix>
+    </filter>
+    <filter id="tkInk" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="9" result="n"></feTurbulence>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6" result="m"></feColorMatrix>
+      <feComposite in="SourceGraphic" in2="m" operator="in"></feComposite>
+    </filter>
+  </svg>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; min-height: 66px">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #D9A441">{{ nick }} 님의 티켓</span>
+    <sc-if value="{{ noCourse }}" hint-placeholder-val="{{ true }}">
+      <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.25">어느 코스로 갈까요?</h1>
+    </sc-if>
+    <sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.25">티켓을 탭해 입장하세요</h1>
+    </sc-if>
+    <sc-if value="{{ used }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.25">입장 완료, 지프가 기다려요</h1>
+    </sc-if>
+  </div>
+
+  <button type="button" onClick="{{ use }}" aria-label="티켓을 탭해 사용하기" style="align-self: center; border: none; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; color: #1B2A14; transform: rotate(-1.5deg); zoom: {{ tkZoom }}">
+    <div style="width: 268px; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.65)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); transform: {{ stubT }}; transition: transform 0.6s cubic-bezier(.3,1.4,.5,1)">
+      <div class="tk-stub" style="position: relative; overflow: hidden; box-sizing: border-box; background: linear-gradient(100deg, #E3EDBE 0%, #D5E1AA 38%, #C9D69C 100%); border-radius: 5px 5px 0 0; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span style="font-family: 'Moo Lah Lah', sans-serif; font-size: 28px; line-height: 1.1">Talk to You</span>
+          <span style="font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; color: #A8281E">No. 2027-0001</span>
+        </div>
+        <div style="border: 1.5px solid #1B2A14; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+          <span style="padding: 6px 4px 34px; border-right: 1.5px solid #1B2A14; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-align: center">STUDENT ID</span>
+          <span style="padding: 6px 4px 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0">NAME<span style="font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0; line-height: 21px; height: 21px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1B2A14">{{ nick }}</span></span>
+        </div>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.5; pointer-events: none"><rect width="100%" height="100%" fill="#000000" fill-opacity="0.01" filter="url(#tkGrain)"></rect></svg>
+      </div>
+    </div>
+
+    <div style="width: 268px; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.65)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); transform: {{ bodyT }}; transition: transform 0.6s cubic-bezier(.3,1.4,.5,1)">
+      <div class="tk-body" style="position: relative; overflow: hidden; height: 388px; box-sizing: border-box; background: linear-gradient(100deg, #E3EDBE 0%, #D5E1AA 38%, #C9D69C 100%); border-radius: 0 0 5px 5px; padding: 14px 12px 12px; display: flex">
+        <div style="flex: 1; min-width: 0; border: 1.5px solid #1B2A14; padding: 3px; display: flex">
+          <div style="flex: 1; min-width: 0; border: 1px solid #1B2A14; display: flex; flex-direction: column">
+            <div style="height: 26px; flex-shrink: 0; padding: 0 8px; border-bottom: 1.5px solid #1B2A14; display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.22em">ADMIT ONE</span>
+              <span style="font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; color: #A8281E">No. 2027-0001</span>
+            </div>
+
+            <div style="flex: 1; min-height: 0; display: flex; position: relative">
+              <div style="width: 60px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1.5px solid #1B2A14">
+                <div style="flex: 1; display: flex; align-items: center; justify-content: center">
+                  <div style="writing-mode: vertical-rl; text-orientation: sideways; text-align: center; line-height: 1.5">
+                    <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.08em">PRESENTED BY</span>
+                    <span style="display: block; font-size: 13px; font-weight: 700; color: #6B3A12">학생회</span>
+                  </div>
+                </div>
+                <div style="flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1.5px solid #1B2A14">
+                  <div style="writing-mode: vertical-rl; text-orientation: sideways; text-align: center; line-height: 1.5">
+                    <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.08em">ORGANIZED BY</span>
+                    <span style="display: block; font-size: 14px; font-weight: 700; color: #6B3A12">문화예술부</span>
+                  </div>
+                </div>
+                <div style="flex: 1; display: flex; align-items: center; justify-content: center; border-top: 1.5px solid #1B2A14">
+                  <div style="writing-mode: vertical-rl; text-orientation: sideways; text-align: center; line-height: 1.5">
+                    <span style="display: block; font-size: 9px; font-weight: 700; letter-spacing: 0.08em">HOSTED AT</span>
+                    <span style="display: block; font-size: 14px; font-weight: 700; color: #6B3A12">광양제철고</span>
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; position: relative">
+                <svg aria-hidden="true" viewBox="0 0 120 120" style="position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px 0 0 -64px; opacity: 0.3">
+                  <g fill="none" stroke="#2F5D2A" stroke-width="0.7">
+                    <circle cx="60" cy="60" r="57"></circle><circle cx="60" cy="60" r="53"></circle><circle cx="60" cy="60" r="20"></circle>
+                    <ellipse cx="60" cy="60" rx="53" ry="20"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(15 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(30 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(45 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(60 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(75 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(90 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(105 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(120 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(135 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(150 60 60)"></ellipse>
+                    <ellipse cx="60" cy="60" rx="53" ry="20" transform="rotate(165 60 60)"></ellipse>
+                  </g>
+                </svg>
+                <span style="position: relative; writing-mode: vertical-rl; font-family: 'Moo Lah Lah', sans-serif; font-size: 44px; line-height: 1; white-space: nowrap">Talk to You</span>
+              </div>
+              <div style="width: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-left: 1.5px solid #1B2A14">
+                <span style="writing-mode: vertical-rl; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #2F5D2A; white-space: nowrap">The Last Event</span>
+              </div>
+            </div>
+
+            <div style="height: 58px; flex-shrink: 0; border-top: 1.5px solid #1B2A14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px">
+              <svg aria-hidden="true" viewBox="0 0 141 28" style="width: 170px; height: 30px">
+                <path fill="#1B2A14" d="M0 0h2v28h-2zM3 0h1v28h-1zM6 0h3v28h-3zM10 0h1v28h-1zM12 0h1v28h-1zM15 0h2v28h-2zM19 0h1v28h-1zM21 0h3v28h-3zM25 0h1v28h-1zM28 0h2v28h-2zM31 0h1v28h-1zM33 0h1v28h-1zM36 0h3v28h-3zM40 0h2v28h-2zM44 0h1v28h-1zM46 0h1v28h-1zM49 0h3v28h-3zM53 0h1v28h-1zM56 0h2v28h-2zM59 0h1v28h-1zM62 0h1v28h-1zM64 0h3v28h-3zM68 0h1v28h-1zM71 0h2v28h-2zM75 0h1v28h-1zM77 0h1v28h-1zM80 0h3v28h-3zM84 0h2v28h-2zM87 0h1v28h-1zM90 0h1v28h-1zM93 0h2v28h-2zM96 0h3v28h-3zM100 0h1v28h-1zM102 0h1v28h-1zM105 0h2v28h-2zM109 0h1v28h-1zM111 0h3v28h-3zM115 0h1v28h-1zM118 0h2v28h-2zM121 0h1v28h-1zM124 0h1v28h-1zM126 0h3v28h-3zM130 0h2v28h-2zM133 0h1v28h-1zM136 0h1v28h-1zM139 0h2v28h-2z"></path>
+              </svg>
+              <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.16em">2027 새해 운세 사파리</span>
+            </div>
+          </div>
+        </div>
+
+        <div aria-hidden="true" style="position: absolute; left: 20px; top: 184px; width: 124px; height: 124px; box-sizing: border-box; border: 4px solid #B3261E; border-radius: 50%; padding: 4px; display: flex; color: #B3261E; filter: url(#tkInk); mix-blend-mode: multiply; opacity: {{ stampO }}; transform: {{ stampT }}; transition: transform 0.3s ease-in 0.45s, opacity 0.2s linear 0.45s">
+          <div style="flex: 1; border: 1.5px solid #B3261E; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+            <span style="font-size: 9px; font-weight: 700; letter-spacing: 0.2em">TALK TO YOU</span>
+            <span style="font-family: 'BM Euljiro', sans-serif; font-size: 25px; line-height: 1.15">입장 완료</span>
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em">{{ stampCourse }}</span>
+          </div>
+        </div>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.5; pointer-events: none"><rect width="100%" height="100%" fill="#000000" fill-opacity="0.01" filter="url(#tkGrain)"></rect></svg>
+      </div>
+    </div>
+  </button>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="min-height: 76px; display: flex; flex-direction: column; justify-content: center">
+    <sc-if value="{{ unused }}" hint-placeholder-val="{{ true }}">
+      <div role="group" aria-label="코스 선택" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <button type="button" onClick="{{ pickFortune }}" aria-pressed="{{ fortuneOn }}" style="min-height: 76px; border: 1.5px solid #D9A441; border-radius: 14px; background: {{ fortuneBg }}; color: {{ fortuneFg }}; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer">
+          <span style="font-family: 'BM Euljiro', sans-serif; font-size: 22px">신년 운세</span>
+          <span style="font-size: 12px">태어난 달의 동물을 만나요</span>
+        </button>
+        <button type="button" onClick="{{ pickTarot }}" aria-pressed="{{ tarotOn }}" style="min-height: 76px; border: 1.5px solid #D9A441; border-radius: 14px; background: {{ tarotBg }}; color: {{ tarotFg }}; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer">
+          <span style="font-family: 'BM Euljiro', sans-serif; font-size: 22px">타로</span>
+          <span style="font-size: 12px">마법사 고양이를 만나요</span>
+        </button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ usedFortune }}" hint-placeholder-val="{{ false }}">
+      <a href="Bus.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; animation: fadeUp 0.4s ease-out 0.9s backwards">
+        신년 운세 지프 타기
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+      </a>
+    </sc-if>
+    <sc-if value="{{ usedTarot }}" hint-placeholder-val="{{ false }}">
+      <a href="TarotPit.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; animation: fadeUp 0.4s ease-out 0.9s backwards">
+        타로 지프 타기
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+      </a>
+    </sc-if>
+  </div>
+</div>
+</template>
+
+<template id="t-Bus">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; position: relative; overflow: hidden; word-break: keep-all">
+  <div style="position: absolute; inset: 0; background: #1A120B; opacity: {{ o1 }}; pointer-events: {{ pe1 }}; transition: opacity 0.3s ease">
+    <img data-clip src="__BASE__media/gate-open.webp" alt="새벽에 사파리 게이트가 열리는 영상" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+  </div>
+  <div style="position: absolute; inset: 0; background: #1A120B; opacity: {{ o2 }}; pointer-events: {{ pe2 }}; transition: opacity 0.3s ease">
+    <img data-clip src="__BASE__media/jeep-board.webp" alt="티켓을 내고 얼룩말 무늬 지프에 올라타 출발하는 영상" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+  </div>
+  <div style="position: absolute; inset: 0; opacity: {{ o3 }}; transform: {{ t3 }}; pointer-events: {{ pe3 }}; transition: opacity 0.7s ease, transform 4.5s ease-out">
+    <img src="{{ animalImg }}" alt="{{ animalAlt }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%">
+  </div>
+
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(180deg, rgba(8, 6, 4, 0.78) 0%, rgba(8, 6, 4, 0) 100%); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ gh }}; background: linear-gradient(180deg, rgba(8, 6, 4, 0) 0%, rgba(8, 6, 4, 0.94) {{ gs }}); pointer-events: none"></div>
+
+  <div role="img" aria-label="인트로 영상 재생 위치" style="position: absolute; top: 18px; left: 16px; right: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; pointer-events: none">
+    <div style="height: 3px; border-radius: 2px; background: rgba(243, 233, 210, 0.35); overflow: hidden"><div style="width: {{ w1 }}; height: 3px; background: #F3E9D2; transition: {{ wt }}"></div></div>
+    <div style="height: 3px; border-radius: 2px; background: rgba(243, 233, 210, 0.35); overflow: hidden"><div style="width: {{ w2 }}; height: 3px; background: #F3E9D2; transition: {{ wt }}"></div></div>
+    <div style="height: 3px; border-radius: 2px; background: rgba(243, 233, 210, 0.35); overflow: hidden"><div style="width: {{ w3 }}; height: 3px; background: #F3E9D2; transition: {{ wt }}"></div></div>
+  </div>
+
+  <div style="position: absolute; top: 28px; left: 24px; right: 16px; min-height: 44px; display: flex; justify-content: space-between; align-items: center; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8)">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F0C466">{{ nick }} 님의 사파리</span>
+    <sc-if value="{{ notLast }}" hint-placeholder-val="{{ false }}">
+      <a href="Result.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px">건너뛰기</a>
+    </sc-if>
+    <sc-if value="{{ isLast }}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{ replay }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: none; background: none; color: #F3E9D2; font-size: 14px; cursor: pointer; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8)">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3E9D2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"></path></svg>
+        다시 보기
+      </button>
+    </sc-if>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 16px">
+    <sc-if value="{{ is1 }}" hint-placeholder-val="{{ false }}">
+      <div data-k="1" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 12px; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); pointer-events: none; animation: fadeUp 0.6s ease-out 0.5s backwards">
+        <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: #F0C466">사파리 입구</span>
+        <p style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-size: 32px; line-height: 1.25">사파리 게이트가 열려요</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{ is2 }}" hint-placeholder-val="{{ false }}">
+      <div data-k="2" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 12px; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); pointer-events: none; animation: fadeUp 0.6s ease-out 0.5s backwards">
+        <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: #F0C466">지프 승강장</span>
+        <p style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-size: 32px; line-height: 1.25">티켓을 내고 지프에 올라타요</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isLast }}" hint-placeholder-val="{{ true }}">
+      <div data-k="3" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); animation: fadeUp 0.7s ease-out 1.2s backwards">
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; margin-right: -0.3em; color: #F0C466">{{ animalName }}</span>
+          <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 32px; line-height: 1.25">너의 운세를 보여줄게</h1>
+        </div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #D8CBB0; animation: fadeUp 0.5s ease-out 1.8s backwards">{{ animalLine }}</p>
+        <a href="Result.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; animation: fadeUp 0.4s ease-out 2.4s backwards">
+          운세 보기
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+        </a>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</template>
+
+<template id="t-Result">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; padding: {{ pt56 }} 24px 24px; display: flex; flex-direction: column; gap: 18px; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+    <filter id="ppGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4"></feTurbulence><feColorMatrix type="matrix" values="1.6 0 0 0 0.1  1.6 0 0 0 0.1  1.6 0 0 0 0.1  0 0 0 0 1"></feColorMatrix></filter>
+  </svg>
+  <div style="display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: #D9A441">2027 새해 운세</span>
+    <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 36px; line-height: 1.2">{{ nick }} 님의 운세</h1>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <img src="{{ face }}" alt="{{ faceAlt }}" style="width: 64px; height: 64px; box-sizing: border-box; flex-shrink: 0; border-radius: 50%; border: 1px solid #D9A441; object-fit: cover; display: block">
+      <span style="font-size: 14px; line-height: 1.5; color: #B5A688">{{ animalSubj }} 들려준 2027년 운세예요.</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: -6px -10px; padding: 6px 10px 34px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0) 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0) 100%)">
+    <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 6px; padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; transform: rotate(-0.7deg)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; color: #7A4A12; flex-grow: 1">총운</h2>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6">{{ t1 }}</p>
+      <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 6px; padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; transform: rotate(0.6deg)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; color: #7A4A12; flex-grow: 1">학업·진로운</h2>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6">{{ t2 }}</p>
+      <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+    </div>
+
+    <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 6px; padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; transform: rotate(-0.4deg)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; color: #7A4A12; flex-grow: 1">연애·친구운</h2>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6">{{ t3 }}</p>
+      <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+    </div>
+    <sc-if value="{{ hasHour }}" hint-placeholder-val="{{ false }}">
+    <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 6px; padding: 10px 16px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; transform: rotate(0.5deg)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; color: #7A4A12; flex-grow: 1">{{ hourTitle }}</h2>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6">{{ hourText }}</p>
+      <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+    </div>
+    </sc-if>
+  </div>
+
+
+  <div style="display: grid; grid-template-columns: {{ btnCols }}; gap: 10px; flex-shrink: 0">
+    <button type="button" onClick="{{ share }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; border: none; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; cursor: pointer">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>
+      공유하기
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1px solid #D9A441; border-radius: 14px; font-family: 'BM Euljiro', sans-serif; font-size: 20px">처음으로</a>
+  </div>
+</div>
+</template>
+
+<template id="t-TarotPit">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; position: relative; overflow: hidden; word-break: keep-all">
+  <img src="__BASE__media/pit.webp" alt="지프가 마법 구렁텅이에 빠지는 영상" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(180deg, rgba(8, 6, 4, 0.78) 0%, rgba(8, 6, 4, 0) 100%); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(180deg, rgba(8, 6, 4, 0) 0%, rgba(8, 6, 4, 0.94) 62%); pointer-events: none"></div>
+
+  <div style="position: absolute; top: 28px; left: 24px; right: 16px; min-height: 44px; display: flex; align-items: center; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8)">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F0C466">{{ nick }} 님의 타로</span>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; animation: fadeUp 0.7s ease-out 1.2s backwards">
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; margin-right: -0.3em; color: #F0C466; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9)">마법의 구렁텅이</span>
+      <h1 style="margin: 0; align-self: center; max-width: 100%; box-sizing: border-box; padding: 7px 16px 8px; border-radius: 8px; background: rgba(8, 6, 4, 0.68); color: #FFFFFF; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9)">앗, 지프가 구렁텅이에 빠졌어요</h1>
+    </div>
+    <a href="TarotAsk.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; animation: fadeUp 0.4s ease-out 2.2s backwards">
+      계속하기
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+</div>
+</template>
+
+<template id="t-TarotAsk">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; position: relative; overflow: hidden; word-break: keep-all">
+  <img src="__BASE__media/cat.webp" alt="마법사 고양이가 말하는 영상" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0">
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 170px; background: linear-gradient(180deg, rgba(8, 6, 4, 0.78) 0%, rgba(8, 6, 4, 0) 100%); pointer-events: none"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 500px; background: linear-gradient(180deg, rgba(8, 6, 4, 0) 0%, rgba(8, 6, 4, 0.94) 48%); pointer-events: none"></div>
+
+  <div style="position: absolute; top: 28px; left: 24px; right: 16px; min-height: 44px; display: flex; align-items: center; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8)">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F0C466">{{ nick }} 님의 타로</span>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; animation: fadeUp 0.6s ease-out 0.6s backwards">
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; margin-right: -0.3em; color: #F0C466; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9)">마법사 고양이</span>
+      <h1 style="margin: 0; align-self: center; max-width: 100%; box-sizing: border-box; padding: 7px 16px 8px; border-radius: 8px; background: rgba(8, 6, 4, 0.68); color: #FFFFFF; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9)">너의 고민이 뭐니?</h1>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="worry" style="font-size: 14px; font-weight: 700">고민 적기</label>
+      <textarea id="worry" maxlength="200" rows="4" placeholder="요즘 가장 마음에 걸리는 일을 적어 주세요" style="height: 120px; box-sizing: border-box; resize: none; border: none; border-radius: 6px; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); padding: 12px 14px; font-size: 17px; line-height: 1.5"></textarea>
+      <sc-if value="{{ useAi }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12px; line-height: 1.5; color: #D8CBB0">고민 글은 풀이를 쓰려고 AI(Claude)에게만 보내요. 이름이나 연락처는 적지 말아 주세요.</p></sc-if>
+    </div>
+    <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(122, 24, 14, 0.92); color: #FFFFFF; font-size: 14px; line-height: 1.5; text-align: center">{{ err }}</p></sc-if>
+    <a href="TarotDraw.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px">
+      카드 뽑기
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+</div>
+</template>
+
+<template id="t-TarotDraw">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: radial-gradient(ellipse 260px 380px at 50% 50%, #2B2233 0%, #0E0B08 100%); color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; padding: {{ pt48 }} 20px 20px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+    <filter id="ppGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4"></feTurbulence><feColorMatrix type="matrix" values="1.6 0 0 0 0.1  1.6 0 0 0 0.1  1.6 0 0 0 0.1  0 0 0 0 1"></feColorMatrix></filter>
+    <pattern id="tbPat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#231A38"></rect><path d="M0 0H6M0 0V6" stroke="#4D3D78" stroke-width="0.7"></path></pattern>
+  </svg>
+  <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+    <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: #F0C466">마법사 고양이</span>
+    <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 25px; line-height: 1.2; white-space: nowrap">고민을 떠올리며 3장을 골라 줘</h1>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; display: grid; grid-template-columns: repeat({{ gCols }}, minmax(0, 1fr)); grid-template-rows: repeat({{ gRows }}, minmax(0, 1fr)); gap: 10px 9px">
+    <sc-for list="{{ cards }}" as="card" hint-placeholder-count="20">
+      <button type="button" onClick="{{ card.pick }}" aria-label="{{ card.label }}" aria-pressed="{{ card.on }}" style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border: none; border-radius: 7px; background: #EFE6D0; padding: 2px; cursor: pointer; opacity: {{ card.op }}; transform: {{ card.tf }}; box-shadow: {{ card.shadow }}; transition: transform 0.2s ease, opacity 0.2s ease">
+        <svg aria-hidden="true" viewBox="0 0 54 80" preserveAspectRatio="none" style="display: block; width: 100%; height: 100%; border-radius: 5px"><rect width="54" height="80" fill="#231A38"></rect><rect x="4" y="4" width="46" height="72" rx="2.5" fill="url(#tbPat)"></rect><rect x="3" y="3" width="48" height="74" rx="3" fill="none" stroke="#C9A04A" stroke-width="1"></rect><rect x="5.5" y="5.5" width="43" height="69" rx="2" fill="none" stroke="#C9A04A" stroke-width="0.4"></rect><circle cx="27" cy="40" r="12.5" fill="#1B1430" stroke="#C9A04A" stroke-width="0.8"></circle><circle cx="27" cy="40" r="15" fill="none" stroke="#C9A04A" stroke-width="0.3"></circle><path d="M27 29C27.900 35.600 31.400 39.100 38 40C31.400 40.900 27.900 44.400 27 51C26.100 44.400 22.600 40.900 16 40C22.600 39.100 26.100 35.600 27 29Z" fill="#E2BE66"></path><path d="M27 10.500l1.500 1.500-1.500 1.500-1.500-1.500zM27 66.500l1.500 1.500-1.500 1.500-1.500-1.500z" fill="#C9A04A"></path><circle cx="27" cy="19" r="0.900" fill="#C9A04A"></circle><circle cx="27" cy="61" r="0.900" fill="#C9A04A"></circle></svg>
+        <span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 7px; background: linear-gradient(120deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.16) 47%, rgba(255, 255, 255, 0) 60%); pointer-events: none"></span>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 7px; mix-blend-mode: multiply; opacity: 0.4; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+        <sc-if value="{{ card.picked }}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; top: -8px; right: -6px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; background: #F0C466; border: 2px solid #17110A; color: #17110A; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6)">{{ card.badge }}</span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="min-height: 56px; display: flex; flex-direction: column; justify-content: center">
+    <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; justify-content: center; gap: 12px">
+        <div aria-hidden="true" style="display: flex; gap: 6px">
+          <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #D9A441; background: {{ d1 }}"></span>
+          <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #D9A441; background: {{ d2 }}"></span>
+          <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #D9A441; background: {{ d3 }}"></span>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #D8CBB0">3장 중 {{ count }}장 골랐어요</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+      <a href="TarotResult.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 24px; animation: fadeUp 0.4s ease-out backwards">
+        풀이 듣기
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+      </a>
+    </sc-if>
+  </div>
+</div>
+</template>
+
+<template id="t-TarotResult">
+<div style="width: 390px; height: 100%; box-sizing: border-box; background: #0E0B08; color: #F3E9D2; font-family: 'Noto Sans KR', sans-serif; padding: {{ pt48 }} 24px 24px; display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden; word-break: keep-all">
+  <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+    <filter id="ppGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4"></feTurbulence><feColorMatrix type="matrix" values="1.6 0 0 0 0.1  1.6 0 0 0 0.1  1.6 0 0 0 0.1  0 0 0 0 1"></feColorMatrix></filter>
+  </svg>
+  <div style="display: flex; align-items: center; gap: 12px">
+    <img src="__BASE__media/cat-face.webp" alt="마법사 고양이" style="width: 60px; height: 60px; box-sizing: border-box; flex-shrink: 0; border-radius: 50%; border: 1px solid #D9A441; object-fit: cover">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #D9A441">마법사 고양이의 타로 풀이</span>
+      <h1 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.2">{{ nick }} 님의 타로</h1>
+    </div>
+  </div>
+
+  <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(120, 80, 20, 0.22); border-radius: 5px; padding: 8px 14px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; transform: rotate(-0.5deg)">
+    <span style="font-size: 12px; font-weight: 700; color: #7A4A12">적어 준 고민</span>
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere">{{ worry }}</p>
+    <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+  </div>
+
+  <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #D8CBB0; flex-shrink: 0; animation: {{ leadAnim }}">{{ lead }}</p>
+
+  <div style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 30px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), rgba(0, 0, 0, 0) 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), rgba(0, 0, 0, 0) 100%)">
+    <div style="display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(217, 164, 65, 0.3)">
+      <div style="position: relative; overflow: hidden; width: 84px; height: 128px; flex-shrink: 0; box-sizing: border-box; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; border-radius: 7px; padding: 10px 6px 9px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transform: rotate(-2deg); box-shadow: 0 8px 12px rgba(0, 0, 0, 0.6), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 3px #F3E9D2, inset 0 0 0 4px #B8954A, inset 0 0 22px rgba(120, 80, 20, 0.28)">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em">{{ c1.num }}</span>
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" style="position: relative"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" fill="#D9A441" stroke="#5A3B12" stroke-width="0.8" stroke-linejoin="round"></path></svg>
+        <span style="font-family: 'BM Euljiro', sans-serif; font-size: {{ c1.fs }}; line-height: 1.15; text-align: center">{{ c1.name }}</span>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #D9A441">첫 번째 카드 · 지금 상황</span>
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 23px; line-height: 1.2">{{ c1.name }}</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #E6DAC0; animation: {{ c1.anim }}">{{ c1.text }}</p>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(217, 164, 65, 0.3)">
+      <div style="position: relative; overflow: hidden; width: 84px; height: 128px; flex-shrink: 0; box-sizing: border-box; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; border-radius: 7px; padding: 10px 6px 9px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transform: rotate(1deg); box-shadow: 0 8px 12px rgba(0, 0, 0, 0.6), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 3px #F3E9D2, inset 0 0 0 4px #B8954A, inset 0 0 22px rgba(120, 80, 20, 0.28)">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em">{{ c2.num }}</span>
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" style="position: relative"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" fill="#D9A441" stroke="#5A3B12" stroke-width="0.8" stroke-linejoin="round"></path></svg>
+        <span style="font-family: 'BM Euljiro', sans-serif; font-size: {{ c2.fs }}; line-height: 1.15; text-align: center">{{ c2.name }}</span>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #D9A441">두 번째 카드 · 고양이의 조언</span>
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 23px; line-height: 1.2">{{ c2.name }}</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #E6DAC0; animation: {{ c2.anim }}">{{ c2.text }}</p>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(217, 164, 65, 0.3); border-bottom: 1px solid rgba(217, 164, 65, 0.3)">
+      <div style="position: relative; overflow: hidden; width: 84px; height: 128px; flex-shrink: 0; box-sizing: border-box; background: linear-gradient(160deg, #F7EFD9 0%, #EBDCBA 60%, #DBC79B 100%); color: #2E2313; border-radius: 7px; padding: 10px 6px 9px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transform: rotate(-1deg); box-shadow: 0 8px 12px rgba(0, 0, 0, 0.6), 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 3px #F3E9D2, inset 0 0 0 4px #B8954A, inset 0 0 22px rgba(120, 80, 20, 0.28)">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em">{{ c3.num }}</span>
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" style="position: relative"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z" fill="#D9A441" stroke="#5A3B12" stroke-width="0.8" stroke-linejoin="round"></path></svg>
+        <span style="font-family: 'BM Euljiro', sans-serif; font-size: {{ c3.fs }}; line-height: 1.15; text-align: center">{{ c3.name }}</span>
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0.42; pointer-events: none"><rect width="100%" height="100%" filter="url(#ppGrain)"></rect></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #D9A441">세 번째 카드 · 다가올 결과</span>
+        <h2 style="margin: 0; font-family: 'BM Euljiro', sans-serif; font-weight: 400; font-size: 23px; line-height: 1.2">{{ c3.name }}</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #E6DAC0; animation: {{ c3.anim }}">{{ c3.text }}</p>
+      </div>
+    </div>
+  </div>
+
+
+  <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px">
+    <button type="button" onClick="{{ share }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border: none; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px), linear-gradient(180deg, #F3D184 0%, #DDAA48 42%, #B5822B 100%); color: #17110A; border: 1px solid #7E5A1B; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -2px 0 rgba(92, 60, 12, 0.55), 0 8px 14px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55); font-family: 'BM Euljiro', sans-serif; font-size: 22px; cursor: pointer">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17110A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>
+      공유하기
+    </button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 56px; border: 1px solid #D9A441; border-radius: 14px; font-family: 'BM Euljiro', sans-serif; font-size: 20px">처음으로</a>
+  </div>
+</div>
+</template>
+<script>window.SAFARI_BASE='__BASE__';window.SAFARI_API='/api/tarot';</script>
+<script src="__BASE__qrcode.js"></script>
+<script src="__BASE__data.js"></script>
+<script src="__BASE__app.js"></script>
+</body>
+</html>
