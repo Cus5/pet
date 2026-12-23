@@ -10,6 +10,35 @@
   var BASE = window.SAFARI_BASE || '';
   var API = window.SAFARI_API || '';
   function asset(p) { return BASE + p; }
+
+  /* 영상(MP4)은 앞 화면을 보는 동안 미리 받아 둔다. 받아 둔 것은 다음 화면에서 곧바로 재생된다. */
+  var CLIPS = ['gate-night', 'fairy', 'gate-open', 'jeep-board', 'pit', 'cat'];
+  var clipUrl = {};
+  (function () { for (var i = 0; i < CLIPS.length; i++) { clipUrl[CLIPS[i].replace('-', '_')] = asset('media/' + CLIPS[i] + '.mp4'); } })();
+  var warming = false;
+  function warmClips() {
+    if (warming || !window.SAFARI_VIDEO || typeof fetch !== 'function' || !window.URL || !URL.createObjectURL) { return; }
+    warming = true;
+    var list = ['fairy', 'gate-open', 'jeep-board', 'pit', 'cat'];
+    var i = 0;
+    function next() {
+      if (i >= list.length) { return; }
+      var name = list[i++];
+      fetch(asset('media/' + name + '.mp4')).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+        if (b && b.size > 1000) { clipUrl[name.replace('-', '_')] = URL.createObjectURL(b); }
+        next();
+      }).catch(next);
+    }
+    next();
+  }
+  /* 화면에 놓인 영상을 소리 없이 재생한다 (절전 모드 등으로 막히면 첫 장면 사진이 그대로 보인다) */
+  function playVideos() {
+    if (!rootEl) { return; }
+    var vs = rootEl.querySelectorAll('video');
+    for (var i = 0; i < vs.length; i++) {
+      if (vs[i].paused) { try { var p = vs[i].play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
+    }
+  }
   var BASE_W = 390;
   var MIN_H = 600;
   var MAX_H = 960;
@@ -89,6 +118,7 @@
       return;
     }
     var el = document.createElementNS(node.namespaceURI, node.localName);
+    if (tag === 'video') { el.muted = true; el.defaultMuted = true; el.playsInline = true; }
     var at = node.attributes;
     for (var i = 0; i < at.length; i++) {
       var name = at[i].name;
@@ -151,6 +181,7 @@
     /* 낮은 화면에서는 위쪽 여백을 줄인다 */
     v.pt56 = stageH < 720 ? '24px' : '56px';
     v.pt48 = stageH < 720 ? '22px' : '48px';
+    v.clip = cur.clip;
     kids(tpl.content, v, target);
   }
   function render() {
@@ -160,6 +191,7 @@
     fresh.className = rootEl.className;
     fresh.setAttribute('data-screen', cur.name);
     morph(rootEl, fresh);
+    playVideos();
   }
   function setState(patch) {
     if (!cur) { return; }
@@ -190,7 +222,10 @@
     if (rootEl && rootEl.parentNode) { rootEl.parentNode.removeChild(rootEl); }
     if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
     var def = SCREENS[name];
-    cur = { name: name, state: {} };
+    /* 이 화면이 쓸 영상 주소는 들어올 때 정해 두고 바꾸지 않는다 (도중에 바뀌면 영상이 처음부터 다시 받아진다) */
+    var clip = {};
+    for (var c in clipUrl) { if (Object.prototype.hasOwnProperty.call(clipUrl, c)) { clip[c] = clipUrl[c]; } }
+    cur = { name: name, state: {}, clip: clip };
     for (var k in def) { if (Object.prototype.hasOwnProperty.call(def, k)) { cur[k] = def[k]; } }
     if (cur.init) { cur.init(); }
     rootEl = document.createElement('div');
@@ -199,6 +234,7 @@
     renderInto(rootEl);
     stage.insertBefore(rootEl, stage.firstChild);
     if (cur.mount) { cur.mount(); }
+    playVideos();
     fit();
     save();
   }
@@ -267,7 +303,14 @@
   var SCREENS = {};
 
   SCREENS.Main = {
-    mount: function () { preload(['media/fairy.webp']); },
+    mount: function () {
+      if (window.SAFARI_VIDEO) {
+        preload(['media/fairy-p.webp', 'media/gate-open-p.webp', 'media/jeep-board-p.webp', 'media/pit-p.webp', 'media/cat-p.webp']);
+        setTimeout(warmClips, 700);
+      } else {
+        preload(['media/fairy.webp']);
+      }
+    },
     vals: function () { return {}; }
   };
 
@@ -327,6 +370,7 @@
 
   SCREENS.Ticket = {
     init: function () { this.state = { course: '', used: false }; needStart(); },
+    mount: function () { if (store.animal >= 0) { preload([D.animals[store.animal].img]); } },
     vals: function () {
       var st = this.state;
       var course = st.course || '';
@@ -341,8 +385,8 @@
         tkZoom: zoom.toFixed(3),
         used: used, unused: !used, noCourse: !course && !used, ready: !!course && !used,
         usedFortune: used && fOn, usedTarot: used && tOn,
-        pickFortune: function () { setState({ course: 'fortune' }); preload(['media/gate-open.webp', 'media/jeep-board.webp', D.animals[Math.max(0, store.animal)].img]); },
-        pickTarot: function () { setState({ course: 'tarot' }); preload(['media/pit.webp', 'media/cat.webp']); },
+        pickFortune: function () { setState({ course: 'fortune' }); if (!window.SAFARI_VIDEO) { preload(['media/gate-open.webp', 'media/jeep-board.webp']); } },
+        pickTarot: function () { setState({ course: 'tarot' }); if (!window.SAFARI_VIDEO) { preload(['media/pit.webp', 'media/cat.webp']); } },
         use: function () { if (course) { store.course = course; setState({ used: true }); } },
         fortuneOn: fOn ? 'true' : 'false', tarotOn: tOn ? 'true' : 'false',
         fortuneBg: fOn ? '#D9A441' : '#17110B', fortuneFg: fOn ? '#17110A' : '#F3E9D2',
@@ -363,9 +407,20 @@
     mount: function () { this.restart(); },
     unmount: function () { this.stop(); },
     stop: function () { if (this.timer) { clearTimeout(this.timer); this.timer = null; } },
+    clips: function () { return rootEl ? rootEl.querySelectorAll('[data-clip]') : []; },
     clipsReady: function () {
-      var imgs = rootEl ? rootEl.querySelectorAll('img[data-clip]') : [];
-      for (var i = 0; i < imgs.length; i++) { if (!imgs[i].complete) { return false; } }
+      var els = this.clips();
+      /* 영상은 첫 장면만 준비되면 시작하고, 움직이는 그림은 둘 다 받아질 때까지 기다린다 */
+      if (els.length && els[0].localName === 'video') { return els[0].readyState >= 3; }
+      for (var i = 0; i < els.length; i++) { if (!els[i].complete) { return false; } }
+      return true;
+    },
+    /* 영상이면 처음으로 되감아 재생하고 true 를 돌려준다 */
+    rewind: function (i) {
+      var v = this.clips()[i];
+      if (!v || v.localName !== 'video') { return false; }
+      try { v.currentTime = 0; } catch (e) {}
+      try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e2) {}
       return true;
     },
     restart: function () {
@@ -376,7 +431,7 @@
       var waited = 0;
       var begin = function () {
         if (cur !== self) { return; }
-        if (!self.clipT0 && !self.clipsReady() && waited < 6000) {
+        if (!self.clipT0 && !self.clipsReady() && waited < 5000) {
           waited += 60;
           self.timer = setTimeout(begin, 60);
           return;
@@ -385,9 +440,11 @@
         if (!self.clipT0) { self.clipT0 = now; }
         var first = P - ((now - self.clipT0) % P);
         if (first < 1800) { first += P; }
+        if (self.rewind(0)) { first = P; }
         setState({ started: true, dur: first });
         self.timer = setTimeout(function () {
           if (cur !== self) { return; }
+          self.rewind(1);
           setState({ scene: 1, dur: P });
           self.timer = setTimeout(function () {
             if (cur !== self) { return; }
